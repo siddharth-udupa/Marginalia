@@ -1,4 +1,4 @@
-# RAG App — FastAPI + pgvector + Gemini
+# Marginalia — FastAPI + pgvector + Gemini
 
 A small, readable Retrieval-Augmented Generation system built for learning.
 It is intentionally split into small modules so each RAG concept can be
@@ -290,7 +290,7 @@ filenames, metadata filter values, search terms, answers, and secrets are omitte
 Backend:
 
 ```bash
-cd RAG-app
+cd Marginalia
 
 python -m venv .venv
 source .venv/bin/activate
@@ -304,6 +304,13 @@ cp .env.example .env
 alembic upgrade head
 uvicorn main:app --reload
 ```
+
+After updating an existing checkout, run `alembic upgrade head` against the
+same database the API uses. If a query returns HTTP 502 and the server log
+reports `column "search_terms" does not exist`, apply the BM25 migration
+(`e34bc29d7a61`). PostgreSQL generates and indexes the search terms for
+existing chunks, so you can keep querying the documents you already uploaded.
+Use `alembic current` to confirm the database is at the latest revision.
 
 The first query with matching chunks downloads the MiniLM cross-encoder weights
 (about 80 MB). Later queries score chunks locally on the backend CPU. Set

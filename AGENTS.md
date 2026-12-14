@@ -1,4 +1,4 @@
-# RAG App contributor instructions
+# Marginalia contributor instructions
 
 ## Development
 

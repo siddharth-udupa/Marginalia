@@ -1,4 +1,4 @@
-# RAG App security model
+# Marginalia security model
 
 ## Accounts and document access
 

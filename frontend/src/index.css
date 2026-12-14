@@ -166,9 +166,13 @@ svg { flex-shrink: 0; }
 .upload-help { margin: 8px 3px 0; }
 .upload-status { margin: 8px 3px 0; overflow-wrap: anywhere; }
 .upload-status:empty { margin: 0; }
-.upload-selection { display: grid; gap: 7px; margin-top: 12px; }
+.upload-selection, .upload-history ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.upload-selection { gap: 7px; margin-top: 12px; }
 .upload-history { margin-top: 23px; padding-top: 16px; border-top: 1px solid var(--line); }
-.upload-history ul { display: grid; gap: 5px; }
+.upload-history ul { gap: 5px; }
 .uploaded-file, .upload-empty {
   display: flex;
   align-items: center;

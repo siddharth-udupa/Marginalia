@@ -16,7 +16,7 @@ logging.basicConfig(
 )
 
 app = FastAPI(
-    title="RAG App",
+    title="Marginalia",
     description="A small, readable RAG system built with FastAPI + pgvector + Gemini.",
     version="0.2.0",
 )

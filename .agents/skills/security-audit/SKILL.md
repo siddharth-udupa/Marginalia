@@ -1,6 +1,6 @@
 ---
 name: security-audit
-description: Perform a defensive security audit of RAG App code, configuration, or a scoped change, and report evidence, impact, and remediation.
+description: Perform a defensive security audit of Marginalia code, configuration, or a scoped change, and report evidence, impact, and remediation.
 ---
 
 # Security audit

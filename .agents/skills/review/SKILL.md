@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review a RAG App diff, commit, pull request, or specified code for correctness, regressions, and gaps in verification. Use for code review and change feedback.
+description: Review a Marginalia diff, commit, pull request, or specified code for correctness, regressions, and gaps in verification. Use for code review and change feedback.
 ---
 
 # Review

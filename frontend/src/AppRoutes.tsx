@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router'
 
 import App from './App.tsx'
 import { getSessionUser, sessionRequest, signOut, type ApiRequest } from './api.ts'
+import Brand from './components/Brand.tsx'
 import AuthPage from './pages/AuthPage.tsx'
 import type { UserProfile } from './types.ts'
 
@@ -30,22 +31,20 @@ export default function AppRoutes() {
   }, [])
 
   if (session.status === 'checking') {
-    return <main role="status" className="grid min-h-dvh place-items-center text-sm">Checking session…</main>
+    return (
+      <main className="session-screen">
+        <Brand />
+        <p role="status"><span className="spinner" aria-hidden="true" /> Checking your session…</p>
+      </main>
+    )
   }
 
   if (session.status === 'unavailable') {
     return (
-      <main className="grid min-h-dvh place-items-center px-4 text-center text-sm">
-        <div>
-          <p role="alert">Could not connect to the server to check your session.</p>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="mt-3 font-semibold text-blue-700 underline"
-          >
-            Retry
-          </button>
-        </div>
+      <main className="session-screen">
+        <Brand />
+        <p role="alert">Could not connect to the server to check your session.</p>
+        <button className="primary-button" type="button" onClick={() => window.location.reload()}>Retry</button>
       </main>
     )
   }

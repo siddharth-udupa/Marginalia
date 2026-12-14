@@ -1,29 +1,31 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 
 import type { ChatMessage } from '../types.ts'
 import Message from './Message.tsx'
 
-interface MessageListProps {
-  messages: ChatMessage[]
-}
-
-export default function MessageList({ messages }: MessageListProps) {
+export default function MessageList({ messages, status }: { messages: ChatMessage[]; status: string }) {
   const listRef = useRef<HTMLDivElement>(null)
+  const follow = useRef(true)
+  const previousCount = useRef(0)
 
-  // Follow the conversation as tokens arrive.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const list = listRef.current
-    if (list) list.scrollTop = list.scrollHeight
-  }, [messages])
+    if (!list) return
+    if (messages.length !== previousCount.current) follow.current = true
+    previousCount.current = messages.length
+    if (follow.current) list.scrollTop = list.scrollHeight
+  }, [messages, status])
 
   return (
-    <div
-      ref={listRef}
-      className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto overscroll-contain scroll-smooth px-3.5 pb-2 pt-[18px] md:px-7 md:pb-3 md:pt-7"
-    >
-      {messages.map((message) => (
-        <Message key={message.id} message={message} />
-      ))}
+    <div className="message-scroll" ref={listRef} onScroll={(event) => {
+      const list = event.currentTarget
+      follow.current = list.scrollHeight - list.scrollTop - list.clientHeight < 64
+    }}>
+      <div className="message-list">
+        {messages.map((message) => (
+          <Message key={message.id} message={message} status={status} />
+        ))}
+      </div>
     </div>
   )
 }

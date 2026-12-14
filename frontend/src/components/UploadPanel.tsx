@@ -1,102 +1,112 @@
-import { useRef, useState } from 'react'
-import type { ChangeEvent } from 'react'
+import { useRef, useState, type DragEvent } from 'react'
 
 import { uploadDocument, type ApiRequest } from '../api.ts'
+import type { UploadResponse } from '../types.ts'
+import Icon from './Icon.tsx'
 
-type UploadResultType = 'info' | 'success' | 'error'
-
-interface UploadResult {
-  type: UploadResultType
-  message: string
-}
+const ACCEPTED_FILES = '.pdf,.docx,.pptx,.xlsx,.txt,.md,.markdown,.csv,.tsv,.json,.yaml,.yml,.xml,.log,.html,.htm'
 
 export default function UploadPanel({ request }: { request: ApiRequest }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
-  const [result, setResult] = useState<UploadResult | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const [error, setError] = useState('')
+  const [uploads, setUploads] = useState<UploadResponse[]>([])
 
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    setFile(event.target.files?.[0] ?? null)
-    setResult(null)
+  function selectFile(next: File | null) {
+    if (uploading) return
+    setError('')
+    setFile(next)
+  }
+
+  function handleDrop(event: DragEvent<HTMLButtonElement>) {
+    event.preventDefault()
+    setDragging(false)
+    if (uploading) return
+
+    const { files } = event.dataTransfer
+    if (files.length !== 1) {
+      setError('Drop one file at a time.')
+      return
+    }
+    selectFile(files[0])
   }
 
   async function handleUpload() {
     if (!file || uploading) return
 
     setUploading(true)
-    setResult({
-      type: 'info',
-      message: 'Parsing and embedding... this can take a few seconds.',
-    })
-
+    setError('')
     try {
       const data = await uploadDocument(request, file)
-      setResult({
-        type: 'success',
-        message: `Indexed ${data.chunks_created} chunks from ${data.filename}.`,
-      })
+      setUploads((current) => [data, ...current.filter((upload) => upload.document_id !== data.document_id)])
       setFile(null)
-      if (inputRef.current) inputRef.current.value = ''
     } catch (error) {
-      setResult({
-        type: 'error',
-        message: error instanceof Error ? error.message : 'Upload failed.',
-      })
+      setError(error instanceof Error ? error.message : 'Upload failed.')
     } finally {
       setUploading(false)
     }
   }
 
-  const resultColor =
-    result?.type === 'success'
-      ? 'text-emerald-700'
-      : result?.type === 'error'
-        ? 'text-red-700'
-        : 'text-gray-500'
-
   return (
-    <section className="mt-0 flex flex-wrap items-center gap-2 md:mt-3 md:block">
-      <h2 className="hidden text-xs font-semibold uppercase tracking-[0.08em] text-gray-500 md:mb-2.5 md:block">
-        Documents
-      </h2>
-
-      <label
-        htmlFor="fileInput"
-        className="flex-1 basis-[140px] cursor-pointer rounded-[10px] border border-dashed border-slate-300 bg-gray-50 px-3 py-2 text-left text-sm text-gray-500 transition hover:border-blue-600 hover:bg-blue-50 hover:text-blue-600 focus-within:border-blue-600 focus-within:bg-blue-50 focus-within:text-blue-600 md:block md:px-3.5 md:py-[18px] md:text-center"
-      >
-        <strong className="inline font-semibold md:block">Choose a file</strong>{' '}
-        <span className="text-xs max-[420px]:hidden">
-          PDF, Word, PowerPoint, Excel, text, Markdown or HTML
-        </span>
-      </label>
-      <input
-        ref={inputRef}
-        id="fileInput"
-        type="file"
-        accept=".pdf,.docx,.pptx,.xlsx,.txt,.md,.markdown,.csv,.tsv,.json,.yaml,.yml,.xml,.log,.html,.htm"
-        className="hidden"
-        onChange={handleFileChange}
-      />
-
-      <div className="min-h-0 basis-full text-xs text-gray-900 [overflow-wrap:anywhere] md:my-2 md:min-h-[1.2em] md:basis-auto">
-        {file?.name ?? ''}
-      </div>
-
-      <button
-        type="button"
-        onClick={handleUpload}
-        disabled={!file || uploading}
-        className="w-auto rounded-lg bg-blue-600 px-3.5 py-2 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300 md:w-full"
-      >
-        {uploading ? 'Uploading...' : 'Upload & index'}
+    <section className="uploads" aria-labelledby="documents-heading">
+      <h2 id="documents-heading">Documents</h2>
+      <input ref={inputRef} type="file" accept={ACCEPTED_FILES} hidden
+        onChange={(event) => {
+          const input = event.currentTarget
+          if (input.files?.[0]) selectFile(input.files[0])
+          input.value = ''
+        }} />
+      <button className={`upload-drop${dragging ? ' is-dragging' : ''}`} type="button" disabled={uploading}
+        onClick={() => inputRef.current?.click()}
+        onDragOver={(event) => {
+          event.preventDefault()
+          if (!uploading) setDragging(true)
+        }}
+        onDragLeave={(event) => {
+          if (!event.relatedTarget || !event.currentTarget.contains(event.relatedTarget as Node)) setDragging(false)
+        }}
+        onDrop={handleDrop}
+        aria-describedby="upload-help">
+        <span className="upload-drop-icon"><Icon name="upload" /></span>
+        <strong>Choose a file</strong>
+        <span>or drag and drop it here</span>
       </button>
-
-      <p
-        className={`min-h-[1.2em] basis-full text-xs [overflow-wrap:anywhere] md:mt-2.5 ${resultColor}`}
-      >
-        {result?.message ?? ''}
-      </p>
+      <p className="upload-help" id="upload-help">PDF, Word, PowerPoint, Excel, text, Markdown, HTML and more</p>
+      {file && (
+        <div className="upload-selection">
+          <div className="uploaded-file">
+            <Icon name="file" size={17} />
+            <span title={file.name}>{file.name}</span>
+            <button className="icon-button" type="button" disabled={uploading} aria-label="Remove selected file"
+              onClick={() => selectFile(null)}><Icon name="close" size={15} /></button>
+          </div>
+          <button className="primary-button" type="button" disabled={uploading} onClick={handleUpload}>
+            {uploading ? 'Indexing…' : 'Upload & index'}
+          </button>
+        </div>
+      )}
+      <div className="upload-status" role="status">
+        {uploading ? 'Reading and indexing the file…' : uploads[0] && !file && `Indexed ${uploads[0].filename}.`}
+      </div>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="upload-history">
+        <h3>Uploaded this session</h3>
+        {uploads.length === 0 ? (
+          <p className="upload-empty"><Icon name="file" size={17} /> No uploads yet</p>
+        ) : (
+          <ul>
+            {uploads.map((upload) => (
+              <li key={upload.document_id} className="uploaded-file">
+                <Icon name="file" size={17} />
+                <span title={upload.filename}>{upload.filename}</span>
+                <span className="upload-check" role="img" aria-label="Indexed"><Icon name="check" size={15} /></span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   )
 }

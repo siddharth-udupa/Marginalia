@@ -10,7 +10,7 @@ from fastapi_users.db import SQLAlchemyUserDatabase
 from fastapi_users_db_sqlalchemy.access_token import SQLAlchemyAccessTokenDatabase
 from psycopg.errors import UniqueViolation
 from sqlalchemy.engine import make_url
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import settings
@@ -23,14 +23,20 @@ SESSION_LIFETIME_SECONDS = 3600
 # Use the same PostgreSQL database as the synchronous RAG pipeline.
 auth_engine = create_async_engine(
     make_url(settings.DATABASE_URL.get_secret_value()).set(drivername="postgresql+psycopg"),
+    connect_args={"connect_timeout": 5},
     pool_pre_ping=True,
 )
 AuthSession = async_sessionmaker(auth_engine, expire_on_commit=False)
 
 
 async def get_auth_session() -> AsyncIterator[AsyncSession]:
-    async with AuthSession() as session:
-        yield session
+    try:
+        async with AuthSession() as session:
+            yield session
+    except OperationalError as exc:
+        raise HTTPException(
+            status_code=503, detail="Account service is temporarily unavailable."
+        ) from exc
 
 
 class UserDatabase(SQLAlchemyUserDatabase[User, UUID]):

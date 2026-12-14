@@ -1,12 +1,15 @@
-import { useState } from 'react'
+import { useState, type Ref } from 'react'
+import Icon from './Icon.tsx'
 
 interface ChatHeaderProps {
-  status: string
   email: string
+  documentsButton: Ref<HTMLButtonElement>
+  documentsOpen: boolean
+  onToggleDocuments: () => void
   onSignOut: () => Promise<void>
 }
 
-export default function ChatHeader({ status, email, onSignOut }: ChatHeaderProps) {
+export default function ChatHeader({ email, documentsButton, documentsOpen, onToggleDocuments, onSignOut }: ChatHeaderProps) {
   const [signingOut, setSigningOut] = useState(false)
   const [error, setError] = useState('')
 
@@ -24,28 +27,28 @@ export default function ChatHeader({ status, email, onSignOut }: ChatHeaderProps
   }
 
   return (
-    <header className="shrink-0 border-b border-gray-200 bg-white/85 px-4 py-2.5 backdrop-blur md:px-7 md:py-3.5">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-base font-bold">Chat</h1>
-          <p className="hidden text-xs text-gray-500 md:block">
-            Answers grounded in your uploaded documents
-          </p>
+    <header className="workspace-header">
+      <div className="workspace-bar">
+        <div className="workspace-location">
+          <button ref={documentsButton} className="mobile-documents icon-button" type="button" aria-expanded={documentsOpen}
+            aria-controls="workspace-documents" aria-label="Documents" onClick={onToggleDocuments}>
+            <Icon name="layers" /> <span>Documents</span>
+          </button>
+          <span className="workspace-label">Workspace</span>
+          <span className="workspace-divider"><Icon name="next" size={13} /></span>
+          <span className="workspace-current"><Icon name="chat" size={17} /> Chat</span>
         </div>
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <span className="truncate text-xs text-gray-600" title={email}>{email}</span>
-          <button
-            type="button"
-            disabled={signingOut}
-            onClick={handleSignOut}
-            className="shrink-0 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium hover:bg-gray-50 disabled:opacity-60"
-          >
-            {signingOut ? 'Signing out…' : 'Sign out'}
+        <div className="account">
+          <span className="account-avatar" aria-hidden="true">{email.charAt(0).toUpperCase()}</span>
+          <span className="account-email" title={email}>{email}</span>
+          <button className="signout-button" type="button" disabled={signingOut} onClick={handleSignOut}
+            aria-label={signingOut ? 'Signing out' : 'Sign out'} title="Sign out">
+            <Icon name="signout" size={17} />
+            <span>{signingOut ? 'Signing out…' : 'Sign out'}</span>
           </button>
         </div>
       </div>
-      {status && <p role="status" className="mt-1 text-xs text-gray-600">{status}</p>}
-      {error && <p role="alert" className="mt-1 text-right text-xs text-red-700">{error}</p>}
+      {error && <p role="alert" className="header-error">{error}</p>}
     </header>
   )
 }

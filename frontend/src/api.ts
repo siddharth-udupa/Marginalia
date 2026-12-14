@@ -25,11 +25,12 @@ export const sessionRequest: ApiRequest = (path, options) => {
   return fetch(`${API_BASE}${path}`, { ...options, headers, credentials: 'include' })
 }
 
-export async function registerAccount(email: string, password: string): Promise<void> {
+export async function registerAccount(email: string, password: string, signal?: AbortSignal): Promise<void> {
   const response = await fetch(`${API_BASE}/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
+    signal,
   })
   if (!response.ok) throw new Error(await readError(response, 'Registration failed'))
 }
@@ -41,14 +42,15 @@ export async function getSessionUser(signal?: AbortSignal): Promise<UserProfile 
   return response.json()
 }
 
-export async function signIn(email: string, password: string): Promise<UserProfile> {
+export async function signIn(email: string, password: string, signal?: AbortSignal): Promise<UserProfile> {
   const response = await sessionRequest('/auth/session/login', {
     method: 'POST',
     body: new URLSearchParams({ username: email, password }),
+    signal,
   })
   if (!response.ok) throw new Error(await readError(response, 'Sign-in failed'))
 
-  const user = await getSessionUser()
+  const user = await getSessionUser(signal)
   if (!user) {
     throw new Error('Could not start a session. Allow cookies and use HTTPS or localhost.')
   }
